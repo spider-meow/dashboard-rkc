@@ -226,7 +226,7 @@ const sgn = (v,d=2) => (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pos = p => p==null?'-':p;
 const I = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
-function gapNum(t){ if(t==null) return null; const s=String(t).trim().replace(',','.').replace(/^\+/,''); if(!/^\d+(:\d+)?(\.\d+)?$/.test(s)) return null; const p=s.split(':').map(Number); return p.length===2?p[0]*60+p[1]:p[0]; }
+function gapNum(t){ if(t==null) return null; const s=String(t).trim().replace(',','.').replace(/^\+/,''); if(!/^\d+(:\d+)?(\.\d+)?$/.test(s)) return null; const p=s.split(':').map(Number); return Math.max(0, p.length===2?p[0]*60+p[1]:p[0]); }  // un intervalle transitoirement négatif est affiché 0
 function blk(id, tabs, om, od, html, cls=''){ return `<section class="blk card ${cls}" data-b="${id}" data-t="${tabs}" style="--om:${om};--od:${od}">${html}</section>`; }
 
 // ---------- blocs ----------
