@@ -126,7 +126,7 @@ nav button svg{font-size:22px}nav button[aria-selected=true]{color:var(--us)}
 .blk[data-b=neighbors]{padding:0;background:none;border:0}
 .big-p{font-size:30px;font-weight:700}
 .h2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-.seg{display:flex;gap:4px}.seg button{min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--s2);color:var(--tx2);font-size:12.5px;font-weight:600}
+.seg{display:flex;gap:4px}.seg button{min-height:44px;padding:0 14px;border-radius:8px;border:0;background:var(--s2);color:var(--tx2);font-size:12.5px;font-weight:600}
 .seg button.on{background:var(--us);color:#04202F}
 
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -136,6 +136,7 @@ td.l,th.l{text-align:left}
 td.l{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}th.l{width:100%}td.p{text-align:center;color:var(--tx2);font-weight:700}th:first-child{text-align:center}
 tr.me td{background:var(--us-bg);font-weight:700}tr.me td.p{color:var(--us)}
 td .k{color:var(--tx3);font-size:12px;font-weight:500;margin-right:6px}
+td .ll{display:none;color:var(--tx3);font-size:12px;font-weight:500}
 .scroll{overflow:auto;max-height:calc(100vh - 230px)}
 .scroll.sm{max-height:320px}
 .tw{overflow-x:auto}
@@ -170,7 +171,10 @@ select,input{background:var(--s2);border:1px solid var(--line);border-radius:var
  .scroll{max-height:calc(100vh - 160px)}
  .empty{grid-column:1/-1}
 }
-@media (max-width:520px){.hm{display:none}}
+@media (max-width:520px){.hm{display:none}
+td.l{max-width:none;white-space:normal;overflow:visible;text-overflow:clip}
+td.l .nm2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;line-height:1.25}
+td.l .ll{display:block;margin-top:2px}}
 @media (max-width:380px){.hero .big{font-size:72px}.duel .gap{font-size:32px}.clock{font-size:26px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -360,7 +364,7 @@ function blockStints(d){
 function blockWindow(d){
   const w = d.window; if(!w) return '';
   let h = `<div class="lbl" style="margin-bottom:10px">Fenêtre d'arrêt</div><div class="kpis">
-    <div><div class="lbl">Ouvre dans</div><div class="v num ${w.opens_in_s>0?'':'ok'}">${w.opens_in_s>0?fmtMS(w.opens_in_s):'ouverte'}</div></div>
+    <div><div class="lbl">${w.opens_in_s>0?'Ouvre dans':'Fenêtre'}</div><div class="v num ${w.opens_in_s>0?'':'ok'}">${w.opens_in_s>0?fmtMS(w.opens_in_s):'ouverte'}</div></div>
     ${w.closes_in_s!=null?`<div><div class="lbl">Ferme dans</div><div class="v num ${w.closes_in_s<120?'crit':w.closes_in_s<300?'warn':''}">${fmtMS(w.closes_in_s)}</div></div>`:''}
     ${w.stops_left!=null?`<div><div class="lbl">Arrêts restants</div><div class="v num">${w.stops_left}</div>${w.avg_stint_needed_s?`<div class="s">relais moy. ${fmtMS(w.avg_stint_needed_s)}</div>`:''}</div>`:''}</div>`;
   if(!w.feasible) h += `<div class="alert crit">Règles difficiles à tenir avec le temps restant</div>`;
@@ -380,8 +384,8 @@ function blockChart(d){
 function blockStandings(d){
   const corr = stMode==='corr' && d.corrected;
   let rows;
-  if(corr) rows = d.corrected.map(r=>`<tr class="${r.is_me?'me':''}"><td class="p num">${r.corr_pos}</td><td class="l"><span class="k num">#${esc(r.kart)}</span>${esc(r.name)}</td><td class="num">${pos(r.pos)}</td><td class="num">${r.pits_left}</td><td class="num">${r.corrected_rel_s.toFixed(1)}</td></tr>`).join('');
-  else rows = d.standings.map(r=>`<tr class="${r.is_me?'me':''}"><td class="p num">${pos(r.pos)}</td><td class="l"><span class="k num">#${esc(r.kart)}</span>${esc(r.name)}${r.in_pit?`<span class="tag">STAND</span>`:''}</td><td class="num">${r.laps}</td><td class="num">${esc(r.gap)||'—'}</td><td class="num">${r.pits}</td><td class="num hm">${fmtLap3(r.last_ms)}</td></tr>`).join('');
+  if(corr) rows = d.corrected.map(r=>`<tr class="${r.is_me?'me':''}"><td class="p num">${r.corr_pos}</td><td class="l"><span class="nm2"><span class="k num">#${esc(r.kart)}</span>${esc(r.name)}</span></td><td class="num">${pos(r.pos)}</td><td class="num">${r.pits_left}</td><td class="num">${r.corrected_rel_s.toFixed(1)}</td></tr>`).join('');
+  else rows = d.standings.map(r=>`<tr class="${r.is_me?'me':''}"><td class="p num">${pos(r.pos)}</td><td class="l"><span class="nm2"><span class="k num">#${esc(r.kart)}</span>${esc(r.name)}</span>${r.in_pit?`<span class="tag">STAND</span>`:''}<span class="ll num">${fmtLap3(r.last_ms)}</span></td><td class="num">${r.laps}</td><td class="num">${esc(r.gap)||'—'}</td><td class="num">${r.pits}</td><td class="num hm">${fmtLap3(r.last_ms)}</td></tr>`).join('');
   const head = corr?`<tr><th>Corr.</th><th class="l">Équipe</th><th>Réel</th><th>Arr.</th><th>Écart</th></tr>`:`<tr><th>P</th><th class="l">Équipe</th><th>Tours</th><th>Écart</th><th>Arr.</th><th class="hm">Dernier</th></tr>`;
   const seg = d.corrected?`<div class="seg" role="group" aria-label="Mode de classement"><button data-st="real" class="${corr?'':'on'}">Réel</button><button data-st="corr" class="${corr?'on':''}">Corrigé</button></div>`:'';
   return blk('standings','classement',1,1,`<div class="h2"><span class="lbl">Classement</span>${seg}</div><div class="scroll tw" data-k="st"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>`);
