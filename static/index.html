@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard endurance</title>
+<style>
+:root{--bg:#0b0e13;--card:#151a22;--card2:#1b2230;--line:#273044;--txt:#e8edf5;--dim:#8b97ab;
+--green:#2fd27a;--orange:#ff9f1a;--red:#ff4d4f;--blue:#4da3ff;--me:#1d3b66}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+padding-bottom:40px;-webkit-text-size-adjust:100%}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+header{position:sticky;top:0;z-index:5;background:#0b0e13ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;letter-spacing:.5px;white-space:nowrap}
+.pill.live{background:#12351f;color:var(--green)}.pill.down{background:#4a1618;color:var(--red);animation:blink 1s infinite}
+.pill.replay{background:#12294a;color:var(--blue)}
+@keyframes blink{50%{opacity:.55}}
+.title{color:var(--dim);font-size:13px;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flag{padding:4px 10px;border-radius:6px;font-weight:700;font-size:13px;background:#222}
+.flag.green{background:#12351f;color:var(--green)}.flag.red{background:#5a1416;color:#fff}
+.flag.yellow{background:#5a4a0a;color:#ffd84d}.flag.finish{background:#eee;color:#000}
+.clock{font-size:34px;font-weight:800}
+button,select,input{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.primary{background:var(--blue);color:#001;border-color:var(--blue);font-weight:700}
+main{padding:10px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));max-width:1500px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.card h2{margin:0 0 8px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.wide{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.kpi{background:var(--card2);border-radius:10px;padding:8px 10px}
+.kpi .l{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.kpi .v{font-size:30px;font-weight:800;line-height:1.1}.kpi .s{color:var(--dim);font-size:12px}
+.big{font-size:44px;font-weight:800;line-height:1}
+.ok{color:var(--green)}.warn{color:var(--orange)}.crit{color:var(--red)}.dim{color:var(--dim)}.blue{color:var(--blue)}
+.bar{height:12px;background:var(--card2);border-radius:6px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:var(--green)}.bar.warn>i{background:var(--orange)}.bar.crit>i{background:var(--red)}
+.alert{padding:10px;border-radius:8px;font-weight:700;margin-top:6px}
+.alert.warn{background:#4a3208;color:var(--orange)}.alert.crit{background:#4a1618;color:var(--red);animation:blink 1s infinite}
+.alert.info{background:#12294a;color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;text-align:right;padding:4px 6px;position:sticky;top:0;background:var(--card)}
+td{padding:5px 6px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+th:nth-child(1),td:nth-child(1){text-align:center}th.l,td.l{text-align:left}
+tr.me td{background:var(--me);font-weight:700}tr.pit td{color:var(--orange)}
+.scroll{overflow:auto;max-height:560px}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side{background:var(--card2);border-radius:10px;padding:10px}
+.side .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .gap{font-size:34px;font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drv button{padding:6px 10px}.drv button.on{background:var(--blue);color:#001;border-color:var(--blue);font-weight:700}
+canvas{width:100%;height:230px;display:block;background:var(--card2);border-radius:8px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:16px}
+.modal.open{display:flex}.modal .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(560px,100%)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form label{display:grid;gap:3px;font-size:12px;color:var(--dim)}
+.form .full{grid-column:1/-1}
+#srv{display:none;background:var(--red);color:#fff;text-align:center;padding:6px;font-weight:700}
+@media(max-width:560px){.clock{font-size:28px}.big{font-size:38px}.kpi .v{font-size:26px}}
+</style>
+</head>
+<body>
+<div id="srv">Serveur injoignable : les données affichées sont figées</div>
+<header>
+  <span id="conn" class="pill down">…</span>
+  <span class="clock mono" id="clock">--:--:--</span>
+  <span id="flag" class="flag"></span>
+  <span class="title" id="title"></span>
+  <button id="btnSet">⚙ Réglages</button>
+</header>
+<main id="main"><div class="card wide dim">Chargement…</div></main>
+
+<div class="modal" id="modal"><div class="box">
+  <h2 style="margin-top:0">Réglages de course</h2>
+  <div class="form" id="form"></div>
+  <div class="row" style="margin-top:14px"><button class="primary" id="save">Enregistrer</button>
+  <button id="close">Fermer</button><span id="saved" class="ok"></span></div>
+  <p class="dim" style="font-size:12px">Une case vide = fonction masquée. Les changements sont appliqués immédiatement.</p>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let D = null, lastEvt = 0, rivalRow = null, rivalLaps = null, meLaps = null, lastChartFetch = 0, settingsLoaded = false;
+
+// ---------- formats ----------
+const p2 = n => String(n).padStart(2, '0');
+function fmtHMS(s){ if(s==null||isNaN(s)) return '--:--:--'; s=Math.max(0,Math.round(s)); return `${Math.floor(s/3600)}:${p2(Math.floor(s%3600/60))}:${p2(s%60)}`; }
+function fmtMS(s){ if(s==null||isNaN(s)) return '--:--'; const neg=s<0; s=Math.abs(Math.round(s)); return (neg?'-':'')+`${Math.floor(s/60)}:${p2(s%60)}`; }
+function fmtLap(ms){ if(ms==null) return '-'; const t=ms/1000, m=Math.floor(t/60); return `${m}:${(t-60*m).toFixed(3).padStart(6,'0')}`; }
+function fmtSec(s,d=1){ if(s==null||isNaN(s)) return '-'; return (s>0?'+':'')+s.toFixed(d)+'s'; }
+const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pos = p => p==null?'-':p;
+
+// ---------- rendu ----------
+function kpi(l,v,s='',cls=''){ return `<div class="kpi"><div class="l">${l}</div><div class="v mono ${cls}">${v}</div><div class="s">${s}</div></div>`; }
+
+function renderMe(d){
+  const m = d.me;
+  if(!m){
+    const opts = d.candidates.map(c=>`<option value="${esc(c.name)}|${esc(c.kart)}">#${esc(c.kart)} ${esc(c.name)}</option>`).join('');
+    return `<div class="card wide"><h2>Notre équipe</h2>
+      <div class="alert warn">Équipe « ${esc(d.config.team_name||'?')} » introuvable ${d.teams_count?'':'(aucune donnée pour l\'instant)'}</div>
+      <div class="row" style="margin-top:8px"><select id="pick" style="flex:1;min-width:200px">${opts}</select>
+      <button class="primary" onclick="pickTeam()">Choisir</button>
+      <span class="dim">ou numéro de kart :</span><input id="kartIn" size="4"><button onclick="pickKart()">OK</button></div></div>`;
+  }
+  const st = m.stint, pc = m.pace;
+  let k = kpi('Position', `P${pos(m.pos)}`, `sur ${d.teams_count}`) + kpi('Tours', m.laps) +
+    kpi('Arrêts', m.pits_required!=null?`${m.pits}/${m.pits_required}`:m.pits, m.pits_left!=null?`reste ${m.pits_left}`:'',
+        (m.pits_left===0?'ok':''));
+  let html = `<div class="card wide"><h2>#${esc(m.kart)} ${esc(m.name)}</h2><div class="kpis">${k}</div></div>`;
+
+  // relais
+  let s = `<div class="card"><h2>Relais en cours</h2>`;
+  if(m.in_pit){
+    s += `<div class="big warn">AUX STANDS</div><div class="mono">${m.pit_since_s!=null?fmtMS(m.pit_since_s):''}
+      ${m.min_pit_time_s?`<span class="dim"> / mini ${fmtMS(m.min_pit_time_s)}</span>`:''}</div>`;
+    if(m.min_pit_time_s && m.pit_since_s!=null && m.pit_since_s < m.min_pit_time_s)
+      s += `<div class="alert warn">Attendre ${Math.ceil(m.min_pit_time_s-m.pit_since_s)}s</div>`;
+  } else if(st){
+    s += `<div class="row"><div class="big mono ${st.level}">${fmtMS(st.duration_s)}</div>
+      <div><div style="font-size:20px;font-weight:700">${esc(st.driver||'pilote ?')}</div>
+      <div class="dim">relais ${st.n} · ${st.laps} tours${st.estimated?' · début estimé':''}</div></div></div>`;
+    if(st.max_s){
+      const pct = Math.min(100, st.duration_s/st.max_s*100);
+      s += `<div class="bar ${st.level}"><i style="width:${pct}%"></i></div>
+        <div class="mono ${st.level}">${st.to_max_s>=0?`Reste ${fmtMS(st.to_max_s)} avant le max (${fmtMS(st.max_s)})`:`DÉPASSÉ de ${fmtMS(-st.to_max_s)}`}</div>`;
+      if(st.level==='crit') s += `<div class="alert crit">RENTRER AU STAND</div>`;
+      else if(st.level==='warn') s += `<div class="alert warn">Préparer l'arrêt (-5 min)</div>`;
+    }
+    if(st.min_s && st.duration_s<st.min_s) s += `<div class="dim">Arrêt possible dans ${fmtMS(st.min_s-st.duration_s)}</div>`;
+  } else s += `<div class="dim">Pas de relais en cours (attente du premier tour)</div>`;
+  const drivers = d.config.drivers||[];
+  if(drivers.length){
+    s += `<div class="row drv" style="margin-top:10px">` + drivers.map(n=>`<button class="${n===m.driver&&m.driver_manual?'on':''}" onclick="setDriver('${esc(n).replace(/'/g,"\\'")}')">${esc(n)}</button>`).join('') +
+         (m.driver_manual?`<button onclick="setDriver('')">auto</button>`:'')+`</div>`;
+  }
+  s += `</div>`;
+
+  // rythme
+  let tr = '';
+  if(pc.trend_s!=null) tr = `<span class="${pc.trend_s<=0?'ok':'warn'}">${fmtSec(pc.trend_s,2)} vs relais préc.</span>`;
+  const p = `<div class="card"><h2>Rythme</h2><div class="kpis">${kpi('Dernier',fmtLap(pc.last_ms))}${kpi('Meilleur',fmtLap(pc.best_ms),'','blue')}
+    ${kpi('Moy. 5 tours',fmtLap(pc.avg5_ms),tr)}</div></div>`;
+
+  // duel
+  const side = (x,lbl,ahead)=>{
+    if(!x) return `<div class="side"><div class="dim">${lbl}</div><div class="dim">-</div></div>`;
+    const rate = x.rate_s_per_lap;
+    const rc = rate==null?'dim':(ahead?(rate>0?'ok':'warn'):(rate>0?'crit':'ok'));
+    const rt = rate==null?'':`<div class="${rc}">${ahead?(rate>0?'on recolle':'il s\'échappe'):(rate>0?'il recolle':'on creuse')} ${Math.abs(rate).toFixed(2)}s/tour</div>`;
+    const ct = x.catch_laps!=null?`<div class="dim">≈ ${Math.ceil(x.catch_laps)} tours pour ${ahead?'recoller':'être rejoint'}</div>`:'';
+    return `<div class="side"><div class="dim">${lbl} · P${pos(x.pos)}</div><div class="nm">#${esc(x.kart)} ${esc(x.name)}</div>
+      <div class="gap mono">${esc(x.gap_text||'-')}</div>${rt}${ct}
+      <div class="dim">${x.pits} arrêt(s)${x.in_pit?' · <span class="warn">aux stands</span>':''}${x.stint_s!=null?` · relais ${fmtMS(x.stint_s)}`:''}</div></div>`;
+  };
+  const duel = `<div class="card"><h2>Duel</h2><div class="duel">${side(d.duel&&d.duel.ahead,'DEVANT',true)}${side(d.duel&&d.duel.behind,'DERRIÈRE',false)}</div></div>`;
+  return html + s + p + duel;
+}
+
+function stRows(rows, cls){
+  return rows.map(r=>`<tr class="${r.is_me?'me':''} ${r.in_pit?'pit':''}"><td>${pos(r.pos)}</td><td>${esc(r.kart)}</td>
+   <td class="l">${esc(r.name)}${r.in_pit?' 🅿':''}</td><td>${r.laps}</td><td>${esc(r.gap)}</td><td>${r.pits}</td><td>${fmtLap(r.last_ms)}</td></tr>`).join('');
+}
+const stHead = `<tr><th>P</th><th>Kart</th><th class="l">Équipe</th><th>Tours</th><th>Écart</th><th>Arr.</th><th>Dernier</th></tr>`;
+
+function renderStandings(d){
+  return `<div class="card wide"><h2>Classement</h2><div class="scroll"><table><thead>${stHead}</thead><tbody>${stRows(d.standings)}</tbody></table></div></div>`;
+}
+
+function renderNeighbors(d){
+  if(!d.neighbors) return '';
+  const mk = r=>`<tr class="${r.in_pit?'pit':''}"><td>${pos(r.pos)}</td><td class="l">#${esc(r.kart)} ${esc(r.name)}</td><td>${r.pits}</td>
+    <td>${r.in_pit?'STAND':(r.stint_s!=null?fmtMS(r.stint_s):'-')}</td><td>${fmtLap(r.avg5_ms)}</td><td>${esc(r.int)}</td></tr>`;
+  const me = d.standings.find(r=>r.is_me);
+  const mine = me?`<tr class="me">${mk(me).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`:'';
+  return `<div class="card wide"><h2>Concurrents directs</h2><div class="scroll"><table><thead><tr><th>P</th><th class="l">Équipe</th><th>Arr.</th><th>Relais</th><th>Moy.5</th><th>Int.</th></tr></thead>
+  <tbody>${d.neighbors.ahead.map(mk).join('')}${mine}${d.neighbors.behind.map(mk).join('')}</tbody></table></div></div>`;
+}
+
+function renderCorrected(d){
+  if(!d.corrected) return '';
+  const rows = d.corrected.map(r=>`<tr class="${r.is_me?'me':''}"><td>${r.corr_pos}</td><td>${pos(r.pos)}</td><td class="l">#${esc(r.kart)} ${esc(r.name)}</td>
+    <td>${r.pits_left}</td><td>${r.corrected_rel_s.toFixed(1)}s</td><td class="${r.vs_me_s<0?'warn':'ok'}">${r.vs_me_s==null?'':fmtSec(r.vs_me_s)}</td></tr>`).join('');
+  const pl = d.pit.loss_used_s;
+  return `<div class="card wide"><h2>Classement corrigé (arrêts restants)</h2><div class="dim" style="margin-bottom:6px">perte/arrêt utilisée : ${pl!=null?pl.toFixed(1)+'s':'-'} · estimation</div>
+  <div class="scroll"><table><thead><tr><th>Corr.</th><th>Act.</th><th class="l">Équipe</th><th>Arr. rest.</th><th>Écart</th><th>vs nous</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function renderStints(d){
+  if(!d.stints||!d.stints.length) return '';
+  const r1 = d.stints.map(s=>`<tr><td>${s.n}</td><td class="l">${esc(s.driver)}${s.open?' ▶':''}</td><td>${fmtMS(s.duration_s)}</td><td>${s.laps}</td><td>${fmtLap(s.avg_ms)}</td><td>${fmtLap(s.best_ms)}</td></tr>`).join('');
+  const r2 = (d.drivers||[]).map(x=>`<tr><td class="l" style="text-align:left">${esc(x.driver)}</td><td>${x.stints}</td><td>${fmtMS(x.time_s)}</td><td>${x.laps}</td><td>${fmtLap(x.avg_ms)}</td>
+     <td>${fmtLap(x.best_ms)}</td>${x.missing_s!=null?`<td class="${x.missing_s>0?'warn':'ok'}">${x.missing_s>0?'manque '+fmtMS(x.missing_s):'ok'}</td>`:''}</tr>`).join('');
+  const hasMissing = (d.drivers||[]).some(x=>x.missing_s!=null);
+  return `<div class="card wide"><h2>Historique des relais</h2><div class="scroll" style="max-height:300px"><table><thead><tr><th>#</th><th class="l">Pilote</th><th>Durée</th><th>Tours</th><th>Moy.</th><th>Meilleur</th></tr></thead><tbody>${r1}</tbody></table></div></div>
+  <div class="card wide"><h2>Par pilote</h2><div class="scroll" style="max-height:none"><table><thead><tr><th class="l">Pilote</th><th>Relais</th><th>Temps</th><th>Tours</th><th>Moy.</th><th>Meilleur</th>${hasMissing?'<th>Mini</th>':''}</tr></thead><tbody>${r2}</tbody></table></div></div>`;
+}
+
+function renderWindow(d){
+  const w = d.window; if(!w) return '';
+  let h = `<div class="card"><h2>Fenêtre d'arrêt</h2>`;
+  h += `<div class="kpis">${kpi('Ouvre dans', w.opens_in_s>0?fmtMS(w.opens_in_s):'ouverte', '', w.opens_in_s>0?'':'ok')}
+    ${w.closes_in_s!=null?kpi('Ferme dans', fmtMS(w.closes_in_s), '', w.closes_in_s<120?'crit':w.closes_in_s<300?'warn':''):''}
+    ${w.stops_left!=null?kpi('Arrêts restants', w.stops_left, w.avg_stint_needed_s?`relais moy. ${fmtMS(w.avg_stint_needed_s)}`:''):''}</div>`;
+  if(!w.feasible) h += `<div class="alert crit">Règles difficiles à tenir avec le temps restant</div>`;
+  if(w.driving_missing_s) h += `<div class="alert info">Temps de conduite mini restant à répartir : ${fmtMS(w.driving_missing_s)}</div>`;
+  const loss = d.pit.loss_measured_s;
+  if(loss!=null) h += `<div class="dim" style="margin-top:6px">Perte mesurée par arrêt : ${loss.toFixed(1)}s</div>`;
+  return h + `</div>`;
+}
+
+function renderChart(d){
+  if(!d.me) return '';
+  const opts = d.standings.filter(r=>!r.is_me).map(r=>`<option value="${r.row}" ${r.row===rivalRow?'selected':''}>P${pos(r.pos)} #${esc(r.kart)} ${esc(r.name)}</option>`).join('');
+  return `<div class="card wide"><h2>Temps au tour</h2><div class="row" style="margin-bottom:8px"><span class="blue">■ nous</span><span class="warn">■ rival :</span>
+  <select id="rival" onchange="setRival(this.value)"><option value="">aucun</option>${opts}</select></div><canvas id="chart" width="1200" height="400"></canvas></div>`;
+}
+
+function drawChart(){
+  const cv = $('#chart'); if(!cv) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height; ctx.clearRect(0,0,W,H);
+  const sets = [[meLaps,'#4da3ff'],[rivalLaps,'#ff9f1a']].filter(x=>x[0]&&x[0].laps.length);
+  if(!sets.length) return;
+  const ok = sets.flatMap(([s])=>s.laps.filter(l=>l.valid&&!l.pit).map(l=>l.ms)).sort((a,b)=>a-b);
+  if(!ok.length) return;
+  const lo = ok[Math.floor(ok.length*0.02)]-500, hi = ok[Math.floor(ok.length*0.98)]+500;
+  const nmin = Math.min(...sets.map(([s])=>s.laps[0].n)), nmax = Math.max(...sets.map(([s])=>s.laps[s.laps.length-1].n));
+  const X = n => 70 + (n-nmin)/Math.max(1,nmax-nmin)*(W-80), Y = ms => 24 + (1-(Math.min(hi,Math.max(lo,ms))-lo)/(hi-lo))*(H-54);
+  ctx.strokeStyle='#273044'; ctx.fillStyle='#8b97ab'; ctx.font='20px sans-serif'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){ const ms=lo+(hi-lo)*i/4, y=Y(ms); ctx.beginPath(); ctx.moveTo(70,y); ctx.lineTo(W-10,y); ctx.stroke(); ctx.fillText(fmtLap(ms),0,y+6); }
+  for(const [s,color] of sets){
+    ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=2.5; ctx.beginPath(); let started=false;
+    for(const l of s.laps){
+      if(l.pit||!l.valid){ if(l.pit){ ctx.save(); ctx.globalAlpha=.35; ctx.fillRect(X(l.n)-2,24,4,H-54); ctx.restore(); } started=false; continue; }
+      const x=X(l.n), y=Y(l.ms); if(!started){ctx.moveTo(x,y);started=true;} else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+}
+async function fetchLaps(){
+  lastChartFetch = Date.now();
+  try{
+    if(D&&D.me){ meLaps = await (await fetch('/api/laps/'+D.me.row)).json(); }
+    rivalLaps = rivalRow ? await (await fetch('/api/laps/'+rivalRow)).json() : null;
+    drawChart();
+  }catch(e){}
+}
+function setRival(v){ rivalRow = v||null; fetchLaps(); }
+
+function render(d){
+  D = d;
+  const c = d.conn||{};
+  const pill = $('#conn');
+  if(c.kind==='live'){
+    if(c.connected){ pill.className='pill live'; pill.textContent='● LIVE'; }
+    else { pill.className='pill down'; pill.textContent='DÉCONNECTÉ'+(c.down_s!=null?` depuis ${Math.round(c.down_s)}s`:''); }
+  } else { pill.className='pill replay'; pill.textContent=(c.kind==='demo'?'DÉMO':'REPLAY')+` ×${c.speed}`+(c.label==='ENDED'?' (fini)':''); }
+  pill.title = c.error||'';
+  $('#clock').textContent = d.remaining_s!=null?fmtHMS(d.remaining_s):'--:--:--';
+  const f = (d.session||{}).flag||''; const fe=$('#flag'); fe.className='flag '+f; fe.textContent=f?f.toUpperCase():'';
+  $('#title').textContent = [(d.session||{}).title1,(d.session||{}).title2].filter(Boolean).join(' · ')+(c.age_s!=null&&c.kind==='live'?` · dernier msg il y a ${Math.round(c.age_s)}s`:'');
+  const sel = document.activeElement && document.activeElement.id;
+  if(sel==='rival'||sel==='pick'||sel==='kartIn') return; // ne pas casser la saisie en cours
+  $('#main').innerHTML = renderMe(d)+renderWindow(d)+renderNeighbors(d)+renderCorrected(d)+renderStints(d)+renderChart(d)+renderStandings(d);
+  drawChart();
+  if(Date.now()-lastChartFetch>10000) fetchLaps();
+}
+
+// ---------- actions ----------
+async function post(url, body){ const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
+async function setDriver(n){ await post('/api/driver',{name:n}); poll(); }
+async function pickTeam(){ const v=$('#pick').value.split('|'); await post('/api/config',{team_name:v[0],kart_number:v[1]||null}); poll(); }
+async function pickKart(){ await post('/api/config',{kart_number:$('#kartIn').value}); poll(); }
+
+const FIELDS = [
+ ['team_name','Nom de notre équipe','text',1],['kart_number','N° de kart (repli)','text'],['circuit','Circuit (slug Apex)','text'],
+ ['race_duration_min','Durée course (min)','number'],['min_pit_stops','Arrêts requis','number'],['max_stint_min','Relais max (min)','number'],
+ ['min_stint_min','Relais min (min)','number'],['min_pit_time_s','Temps mini stand (s)','number'],['pit_loss_s','Perte par arrêt (s, vide = auto)','number'],
+ ['min_driving_time_per_driver_min','Conduite mini/pilote (min)','number'],['lap_lo','Tour valide min (ms)','number'],['lap_hi','Tour valide max (ms)','number'],
+ ['drivers','Pilotes (séparés par des virgules)','text',1]];
+function openSettings(){
+  const c = (D&&D.config)||{};
+  $('#form').innerHTML = FIELDS.map(([k,l,t,full])=>{
+    let v = k==='lap_lo'?(c.lap_filter_ms||[])[0]:k==='lap_hi'?(c.lap_filter_ms||[])[1]:k==='drivers'?(c.drivers||[]).join(', '):c[k];
+    return `<label class="${full?'full':''}">${l}<input id="f_${k}" type="${t}" step="any" value="${esc(v??'')}"></label>`;
+  }).join('');
+  $('#saved').textContent=''; $('#modal').classList.add('open');
+}
+async function saveSettings(){
+  const b = {}; for(const [k] of FIELDS){ if(k==='lap_lo'||k==='lap_hi') continue; b[k]=$('#f_'+k).value; }
+  b.lap_filter_ms = [parseInt($('#f_lap_lo').value)||30000, parseInt($('#f_lap_hi').value)||300000];
+  await post('/api/config', b); $('#saved').textContent='✓ enregistré'; poll();
+}
+$('#btnSet').onclick = openSettings; $('#close').onclick = ()=>$('#modal').classList.remove('open'); $('#save').onclick = saveSettings;
+
+// ---------- transport : SSE + repli polling ----------
+async function poll(){ try{ const r = await fetch('/api/state'); render(await r.json()); lastEvt = Date.now(); }catch(e){} }
+function connect(){
+  const es = new EventSource('/api/stream');
+  es.onmessage = e => { try{ render(JSON.parse(e.data)); lastEvt = Date.now(); }catch(err){ console.error(err); } };
+  es.onerror = () => {};  // EventSource se reconnecte seul
+}
+connect(); poll();
+setInterval(()=>{ const stale = Date.now()-lastEvt > 6000; $('#srv').style.display = stale?'block':'none'; if(stale) poll(); }, 2000);
+// l'horloge locale continue de tourner entre deux messages
+setInterval(()=>{ if(D && D.remaining_s!=null && D.conn && D.conn.kind==='live'){ const dt=(Date.now()-lastEvt)/1000; $('#clock').textContent=fmtHMS(Math.max(0,D.remaining_s-dt)); } }, 500);
+</script>
+</body>
+</html>
