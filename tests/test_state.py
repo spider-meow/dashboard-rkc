@@ -56,6 +56,31 @@ def test_laps_stints_and_pits_from_events():
     assert t.laps_count == 4
 
 
+def test_empty_star_falls_back_to_llp_cell():
+    # Observé sur Cap Karting : `r<row>|*||` vide, le temps arrive avant dans la colonne llp (c5 ici)
+    s = RaceState()
+    s.apply_frame(snapshot({"1": ("7", "Alpha")}), 0.0)
+    s.apply_frame("r1|*||", 1.0)                              # signal de départ : pas de temps, ignoré
+    assert s.teams["1"].laps_count == 0
+    s.apply_frame("r1c5|tn|1:22.067\nr1c9|in|0:01\nr1|*||", 83.0)
+    s.apply_frame("r1c5|ti|1:21.500\nr1|*||", 165.0)
+    s.apply_frame("r1|*||", 166.0)                            # `*` en double sans nouveau temps : pas de tour fantôme
+    t = s.teams["1"]
+    assert [l.ms for l in t.laps] == [82067, 81500]
+    assert t.laps_count == 2 and t.last_lap_ms == 81500 and t.best_lap_ms() == 81500
+    s.apply_frame("r1c5|tn|1:30.000\nr1|*|88000", 255.0)     # `*` rempli reste prioritaire, sans double compte
+    s.apply_frame("r1|*||", 256.0)
+    assert [l.ms for l in t.laps] == [82067, 81500, 88000]
+
+
+def test_snapshot_llp_is_not_counted_as_a_lap():
+    s = RaceState()
+    g = grid({"1": ("7", "Alpha")}).replace('data-id="r1c5"></td>', 'data-id="r1c5">1:20.000</td>')
+    s.apply_frame(f"init|r|\ngrid||{g}", 0.0)
+    s.apply_frame("r1|*||", 1.0)
+    assert s.teams["1"].laps_count == 0
+
+
 def test_lap_filter_and_set_filter():
     s = RaceState(lap_filter=(30000, 300000))
     s.apply_frame(snapshot({"1": ("7", "A")}), 0)

@@ -6,7 +6,7 @@ Tours, relais et arrêts sont calculés à partir des événements `*`, `*in`, `
 from __future__ import annotations
 
 from . import protocol as P
-from .util import clean_text, norm_name, parse_int, split_member, strip_suffix
+from .util import clean_text, norm_name, parse_int, parse_time_s, split_member, strip_suffix
 
 FLAGS = {"lg": "green", "lr": "red", "ly": "yellow", "lf": "finish", "lc": "finish", "lo": "off"}
 
@@ -63,6 +63,8 @@ class Team:
         self.pit_in_ts: float | None = None
         self.pit_durations: list[float] = []
         self.last_lap_ms: int | None = None
+        # dernier temps reçu par la colonne `llp` et pas encore compté (repli si `*` arrive vide)
+        self.pending_lap_ms: int | None = None
         self.sectors: dict[str, int] = {}
 
     # --- valeurs dérivées -------------------------------------------------
@@ -237,6 +239,10 @@ class RaceState:
         if css.startswith("notc") and ctype is None:
             return
         self._set_cell(t, ctype, value)
+        if ctype == "llp":
+            secs = parse_time_s(clean_text(value))
+            if secs:
+                t.pending_lap_ms = int(round(secs * 1000))
 
     def _on_driver(self, t: Team, value: str, ts: float) -> None:
         name, elapsed = split_member(value)
@@ -256,6 +262,12 @@ class RaceState:
                 t.position = v  # affectation, pas incrément : pas de double comptage avec `rk`
         elif key == "*":
             ms = parse_int(value.strip())
+            if not ms:
+                # `*` vide (observé sur certains circuits, ex. Cap Karting) : le temps du tour
+                # est arrivé juste avant dans la colonne `llp`. Sans temps en attente (ex. signal
+                # de départ), on ignore.
+                ms = t.pending_lap_ms
+            t.pending_lap_ms = None
             if ms:
                 self._on_lap(t, ms, ts)
         elif key in ("*i1", "*i2", "*i3"):
