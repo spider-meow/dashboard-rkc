@@ -1,0 +1,14 @@
+{
+  "circuit": "rkc",
+  "team_name": "",
+  "kart_number": null,
+  "race_duration_min": null,
+  "drivers": [],
+  "min_pit_stops": null,
+  "max_stint_min": null,
+  "min_stint_min": null,
+  "min_pit_time_s": null,
+  "pit_loss_s": null,
+  "min_driving_time_per_driver_min": null,
+  "lap_filter_ms": [30000, 300000]
+}
