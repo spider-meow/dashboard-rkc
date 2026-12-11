@@ -124,7 +124,8 @@ def build_dashboard(state: RaceState, cfg, now: float) -> dict:
     pace = {"last_ms": me.last_lap_ms, "best_ms": me.best_lap_ms(), "avg5_ms": avg5,
             "prev_stint_avg_ms": prev_avg,
             "trend_s": ((avg5 - prev_avg) / 1000.0) if (avg5 is not None and prev_avg is not None) else None,
-            "ok_laps": len(ok_laps)}
+            "ok_laps": len(ok_laps),
+            "recent": [{"ms": l.ms, "ok": l.ok} for l in me.laps[-20:]]}
     out["me"] = {
         "row": me.row, "kart": me.kart, "name": me.name, "pos": me.position, "laps": me.laps_count,
         "pits": me.pits_count, "pits_required": min_stops,
