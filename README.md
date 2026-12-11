@@ -1,61 +1,65 @@
-# Dashboard live endurance (Apex Timing)
+<div align="center">
 
-Collecteur + dashboard web pour une course d'endurance chronométrée par Apex Timing.
-Voir [BRIEF.md](BRIEF.md) pour le cahier des charges.
+# 🏁 Dashboard endurance
 
-## Installation
+**Le mur des stands, en direct.**
+Chrono de relais, écarts, rythme et stratégie pour une course d'endurance karting chronométrée par [Apex Timing](https://www.apex-timing.com).
+
+![Python](https://img.shields.io/badge/python-3.11+-4CC2FF?style=flat-square&logo=python&logoColor=white&labelColor=11161D)
+![FastAPI](https://img.shields.io/badge/FastAPI-SSE-34D399?style=flat-square&logo=fastapi&logoColor=white&labelColor=11161D)
+![Tests](https://img.shields.io/badge/tests-23%20passed-34D399?style=flat-square&labelColor=11161D)
+![Status](https://img.shields.io/badge/status-beta-FBBF24?style=flat-square&labelColor=11161D)
+
+<br>
+
+<img src="docs/desktop.png" alt="Dashboard sur ordinateur" width="900">
+
+</div>
+
+<br>
+
+## Sur téléphone, dans les mains du stand
+
+<div align="center">
+<img src="docs/mobile.png" alt="Dashboard sur téléphone : course, alerte de relais, rivaux" width="900">
+</div>
+
+<br>
+
+## Ce qu'il fait
+
+- **Relais** : chrono, pilote en piste, alerte ambre puis rouge avant la durée max
+- **Duel** : écart devant et derrière, gain ou perte par tour, tours pour recoller
+- **Rythme** : dernier tour, meilleur, moyenne sur 5, tendance d'un relais à l'autre
+- **Stratégie** : classement corrigé des arrêts restants, fenêtre d'arrêt, perte par arrêt mesurée
+- **Robuste** : reconnexion automatique, enregistrement brut de chaque frame, replay et reprise après crash
+
+## Démarrer
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest -q                                  # 23 tests, doivent passer
+
+python run.py --demo --speed 60     # course simulée de 4 h, sans réseau
+python run.py                       # live Apex Timing
 ```
 
-## Vérifier sans course (démo simulée)
+Ouvrir `http://localhost:8000`. L'adresse réseau pour les téléphones est affichée au lancement.
+Équipe, règles et pilotes se règlent depuis ⚙ dans la page (ou dans `race_config.json`).
+
+<details>
+<summary>Autres commandes</summary>
+
+<br>
 
 ```bash
-python run.py --demo --speed 60      # course de 4 h simulée, 1 min = 1 h
+python probe.py                                     # tester la connexion et enregistrer 2 min
+python run.py --replay data/raw_xxx.jsonl --speed 10  # rejouer un enregistrement
+python run.py --resume                              # reconstruire l'état après un crash
+python -m pytest -q                                 # tests
 ```
 
-Ouvrir `http://localhost:8000`. Le panneau ⚙ Réglages permet de saisir l'équipe, les règles, les pilotes.
+</details>
 
-## Avant la course : tester la connexion réelle
+<br>
 
-```bash
-python probe.py --seconds 120        # affiche et enregistre les frames bruts dans data/
-python probe.py --sessions           # liste des sessions passées (S#)
-python probe.py --download <id>      # télécharge un replay brut dans data/session_<id>.txt
-```
-
-Si la connexion échoue : ouvrir la page live Apex dans Chrome, DevTools > Network > WS, copier l'URL réelle puis
-`python probe.py --ws-url wss://...` ou `APEX_WS_URL=wss://... python run.py`.
-Le circuit se règle dans `race_config.json` (`"circuit": "rkc"`), les hôte/port sont relus dans `config.js` à chaque connexion.
-
-## Le jour J
-
-```bash
-python run.py                        # live, enregistrement brut dans data/raw_YYYYMMDD_HHMM.jsonl
-```
-
-- L'URL réseau (`http://192.168.x.x:8000`) est affichée au démarrage, à ouvrir sur les téléphones (même Wi-Fi/hotspot).
-- Après un crash : `python run.py --resume` relit le dernier enregistrement, reconstruit l'état (tours, relais, arrêts) et repasse en live.
-- Rejouer un enregistrement : `python run.py --replay data/raw_xxx.jsonl --speed 10` (`--speed 0` = instantané).
-- Garder le laptop branché, veille désactivée.
-- Pas d'authentification : n'exposer que sur le réseau de l'équipe.
-
-## Structure
-
-| Fichier | Rôle |
-|---|---|
-| `rkc/protocol.py` | parsing des frames et du grid HTML |
-| `rkc/state.py` | état de course (tours, relais, arrêts) à partir des événements `*`, `*in`, `*out` |
-| `rkc/dashboard.py` | calculs affichés (rythme, duel, classement corrigé, fenêtre d'arrêt…) |
-| `rkc/collector.py` | WebSocket live avec reconnexion, replay |
-| `rkc/server.py`, `static/index.html` | FastAPI + SSE, page unique |
-| `rkc/simulate.py` | simulateur de course (tests, démo, répétition générale) |
-
-## Limites connues
-
-Le protocole a été implémenté d'après la documentation (non vérifié sur des données réelles au moment de l'écriture) :
-ce qui doit être confirmé avec `probe.py` : codes du drapeau (`light|…`), contenu de `drteam`, forme des colonnes `gap`/`int`
-en endurance, et format du replay `S#<id>` (pas encore converti en frames rejouables).
+<div align="center"><sub>Cahier des charges dans <a href="BRIEF.md">BRIEF.md</a></sub></div>
